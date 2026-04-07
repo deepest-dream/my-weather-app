@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>私のAIアシスタント</title>
+    <style>
+        /* ここは CSS（皮膚・デザイン） */
+        body { font-family: sans-serif; text-align: center; padding: 50px; background-color: #f0f4f8; }
+        #display-area { 
+            background: white; padding: 30px; border-radius: 10px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); margin-bottom: 20px; 
+            font-size: 18px; line-height: 1.6; white-space: pre-wrap; 
+        }
+        button { 
+            padding: 15px 30px; font-size: 16px; cursor: pointer; 
+            background-color: #007bff; color: white; border: none; 
+            border-radius: 5px; transition: 0.3s; font-weight: bold;
+        }
+        button:hover { background-color: #0056b3; }
+    </style>
+</head>
+<body>
+
+    <div id="display-area">ボタンを押して、システムを起動してください。</div>
+    <button id="action-btn">天気を自動判定する</button>
+
+    <script>
+        // ここは JavaScript（脳・エンジン）
+        
+        // 1. これまで作ってきた辞書データ
+        let system_dictionary = {
+            "Weather_Node": {
+                "type": "auto_api",
+                "url": "https://api.open-meteo.com/v1/forecast?latitude=35.71&longitude=139.35&current_weather=true",
+                "evaluate": function(data) {
+                    let temp = data.current_weather.temperature;
+                    return temp > 15 ? "Yes" : "No";
+                },
+                "transition": { "Yes": "Action_Go_Out", "No": "Action_Stay_Home" }
+            },
+            "Action_Go_Out": { "message": "暖かいですね！外の空気を吸ってリフレッシュしましょう！" },
+            "Action_Stay_Home": { "message": "少し肌寒いです。家で温かいコーヒーを飲みながらコードを書きましょう！" }
+        };
+
+        // 2. これまで作ってきた非同期エンジン
+        async function move_to_next_auto(current_id) {
+            let current_node = system_dictionary[current_id];
+            let response = await fetch(current_node.url);
+            let external_data = await response.json();
+            let auto_answer = current_node.evaluate(external_data);
+            let next_destination = current_node.transition[auto_answer];
+            
+            // UIに表示するために、気温のデータも一緒に返すように少し改造しました
+            let temp = external_data.current_weather.temperature;
+            let next_message = system_dictionary[next_destination].message;
+            
+            return "📡 昭島の現在の気温： " + temp + "度\n\n" + next_message;
+        }
+
+        // 3. 【新機能】画面のボタンとエンジンを接続するコード
+        const btn = document.getElementById("action-btn");
+        const display = document.getElementById("display-area");
+
+        // ボタンがクリックされた時の処理（イベントリスナー）
+        btn.addEventListener("click", async function() {
+            display.innerText = "🚀 観測機を打ち上げ中...少々お待ちください。";
+            
+            // エンジンを起動して結果を待ち、画面（display）に書き込む
+            let result = await move_to_next_auto("Weather_Node");
+            display.innerText = result;
+        });
+    </script>
+</body>
+</html>
